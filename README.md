@@ -4,6 +4,8 @@
 
 **Which seven squads should you bring when the siege engine takes the eighth slot?** Compare a two-row formation against the enemy, then move the siege engine to its actual slot to recalculate the lineup using your reserve.
 
+![War Council sample formation with a siege engine](preview.png)
+
 ## Try a battle in under a minute
 
 1. Download and **extract the entire ZIP**. Keep the two JavaScript files beside the HTML files.

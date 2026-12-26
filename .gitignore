@@ -7,3 +7,4 @@ bin/
 *.dll
 key*.txt
 result.txt
+!preview.png
