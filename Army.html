@@ -1,0 +1,492 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'self' 'unsafe-inline';style-src 'unsafe-inline'">
+<script src="portraits.js"></script><script src="recognition.js"></script><title>War Council AI • PoE 2</title><a style="float:right;padding:8px;color:#edcc93" href="Army.ru.html">Русский</a>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1320px;padding:24px;color:#eff2ed;background:#10171d;font:16px/1.45 Segoe UI,sans-serif}header,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}h1,h2,p{margin:6px 0 12px}h1{font:36px Georgia;color:#f3d9a7}h2{font-size:20px}small,aside,summary{color:#afc0cc;font-size:14px}main{display:grid;grid-template-columns:1fr 1fr;gap:16px}section,article,details{padding:18px;border:1px solid #354450;background:#19232c;border-radius:12px;margin:12px 0}article{background:#121c23;padding:12px}input,button,select{font:inherit;border:1px solid #425561;background:#101920;color:inherit;padding:8px;border-radius:7px;min-width:0}input[type=number]{width:75px}button,summary,select{cursor:pointer}button:hover,select:focus,input:focus{border-color:#e4bf82}strong,.good,#mine{color:#84e4c4}.bad,#enemy{color:#ffac98}b{color:#f3d9a7}#plan{border-top:3px solid #84e4c4}select{width:100%;margin:7px 0}input[type=search]{width:100%}label{display:inline-block}article .line{justify-content:flex-start}article .line button:last-child{margin-left:auto}#out{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px}#out article{margin:0}a{color:#9ed3fa}#notice{color:#ffac98}@media(max-width:850px){main{grid-template-columns:1fr}body{padding:10px}section{margin:3px 0}}
+</style>
+<header><div><small>PATH OF EXILE 2　 /　 CONQUERORS OF WRAECLAST</small><h1>War Council AI</h1></div><div><button id=demo title="Try a sample battle. Click again to restore your troops.">Try sample battle</button> <button id=clear>New encounter</button></div></header><style>
+.squad{position:relative;width:min(78%,342px)}
+.squad:before,.squad:after{position:absolute;left:-32px;color:#efcd8a;font:18px Georgia;transform:translateY(-50%)}
+.squad:before{top:24%;content:'I'}.squad:after{top:76%;content:'II'}
+#red:before{content:'II'}#red:after{content:'I'}
+#green [data-name^="Siege"]{border:2px solid #deb265}
+</style>
+<section id=field><style>
+#field{position:relative}
+#field .tile[data-name]:after{display:none}
+#hoverName{position:absolute;left:calc(50% + 190px);width:calc(50% - 205px);top:45%;color:#ffe0a2;font:17px Georgia;overflow-wrap:anywhere}
+@media(max-width:780px){#hoverName{position:static;width:auto;min-height:23px;margin-top:6px}}
+</style><div id=hoverName aria-live=polite></div><div class="caption bad" id=redcap></div><div class=squad id=red></div><div class=divider>◆</div><div class=squad id=green></div><div class="caption good" id=greencap></div><label style="font-size:14px;color:#e3c58c"><input type=checkbox id=battleSiege> Siege engine required</label><div id=moveHint hidden><small>Drag the engine or click a friendly slot</small></div><style>#green .target{outline:3px solid #ffdc72;box-shadow:0 0 15px #f4bc4a}#green .tile[draggable=true]{cursor:grab!important;border:2px solid #e6b951}#green .tile img{pointer-events:none}</style><div id=rethink style="color:#a5e5ce;font-size:14px"></div><small id=fieldhint></small></section><aside id=notice><details id=imports><summary>Reserve and screenshots</summary><section><div class=line><h2>Reserve screenshots</h2><button id=watch>Watch folder Win + Print Screen</button><button id=sample>23 sample cards</button></div>
+<aside>Select «Pictures → Screenshots» in Edge or Chrome and keep this tab open. Only new files are read locally in PNG this folder. Overlap pages and avoid unrelated screenshots while importing.</aside>
+<p><label>Open screenshot <input id=files type=file accept="image/png,image/jpeg" multiple></label></p>
+<b id=info>Folder watch off</b><div id=cal></div><style>
+#queue{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:auto;gap:5px}
+#queue:empty{display:none}#queue article{min-width:0;text-align:center;padding:5px;border-radius:4px;background:#100f0e;border:1px solid #67563e}
+#queue article:hover,#queue article:focus-within{border-color:#f6cb82;box-shadow:0 0 8px #f6cb8244}
+#queue img{width:min(50%,82px);height:66px;object-fit:contain;margin:0}
+#queue input{width:min(48%,72px);text-align:center;padding:4px;color:#ffe4ae}
+#queue select{margin:3px 0 0;padding:4px;font-size:13px}
+#queue .blank{opacity:.42;background:#06080b}
+#tabsShot{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+#tabsShot [aria-pressed=true]{background:#e2bf85;color:#17120c}
+@media(max-width:680px){#queue img{display:block;width:100%}#queue input{width:100%}}
+</style><div id=tabsShot></div><div id=queue></div>
+<div id=actions hidden><p>Check names and counts. Initial matches use reference portraits. Corrections can improve future matches. Leave a name blank to skip it. The latest count replaces earlier entries of the same type.</p><button id=apply>Update selected units</button> <button id=replace>Replace entire reserve</button> <button id=discard>Clear draft</button></div></section>
+<style>#queue{display:grid}#queue article{margin:0}#queue img{vertical-align:middle}#queue select{font-size:14px}#cal canvas{max-width:100%;cursor:crosshair}#queue article.warn{border-color:#cf9960}</style></details><details id=intel><summary>Enemy and threats</summary><section id=foe><div class=line><h2 class=bad>Scout enemy</h2><label>Open enemy screenshot <input type=file id=efile accept="image/png,image/jpeg"></label></div>
+<aside id=emsg>Use the enemy capture key (default F7) in the app or select a file. Your reserve will be kept.</aside>
+<style>#ecards{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#ecards article{min-width:0}#ecards img{width:48%;margin:0}#ecards input{max-width:48%}#ecards small:first-child{display:block}</style><div id=ecards></div><div id=eactions hidden><p><span id=siegeStatus></span><br><b id=epower></b>　<label><input type=checkbox id=siege> Siege engine takes one slot</label></p><button id=euse>Apply enemy lineup</button> <button id=ecancel>Cancel</button></div><div id=esummary></div></section>
+<style>#ecards,#esummary{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}#ecards article,#esummary article{margin:8px 0;padding:10px}#ecards img{vertical-align:middle;margin-right:8px}#ecards select{font-size:14px}</style>
+<style>
+body{max-width:1050px;padding:14px 22px;background:radial-gradient(ellipse at top,#20252a,#0d1014 75%)}h1{font-size:28px;margin:2px 0}header small{display:none}
+#field{background:linear-gradient(180deg,#301e20,transparent 46%,transparent 54%,#142b2b),#101316;border:1px solid #634e37;box-shadow:inset 0 0 38px #0008;padding:12px 0;margin:10px auto;text-align:center}
+.squad{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;width:min(90%,342px);margin:auto}
+.tile{border:1px solid #574c3a;border-radius:2px;aspect-ratio:1.24;position:relative;background:linear-gradient(135deg,#141415,#08090b);padding:0;box-shadow:0 2px 4px #0009}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile span{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);background:#080807f5;border:1px solid #9a855e;color:#fff4d6;font: bold 15px Georgia;min-width:32px;padding:0 4px}
+#red button{border-color:#ad6354}#green button{border-color:#668f81}
+.tile:is(:hover,:focus-visible)[data-name]{outline:2px solid #ffd98a;filter:brightness(1.25);box-shadow:0 0 14px #f7b34888;z-index:3}
+.tile:is(:hover,:focus-visible)[data-name]:after{content:attr(data-name);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(215px,55vw);padding:5px 12px;color:#ffe4ae;background:#0d0b09;border:1px solid #a47746;font:16px Georgia;pointer-events:none}
+.tile:first-child:after,.tile:nth-child(5):after{margin-left:34px}.tile:nth-child(4n):after{margin-left:-34px}
+.caption{font:18px Georgia;letter-spacing:.5px;padding:5px}.divider{display:flex;align-items:center;gap:12px;width:min(90%,380px);margin:7px auto;color:#d4ad73;font-size:14px}.divider:before,.divider:after{content:'';height:1px;background:#826640;flex:1}
+#field small{display:block;color:#ffca91}details{margin:6px 0;padding:10px 16px}summary{color:#e4c693;font-size:16px}
+</style>
+</aside>
+</details><details><summary>Limits and scoring</summary><section class=line><label>Available slots <input id=slots type=number min=1 max=8></label><label>Minimum power <input id=min type=number min=0></label><label>Enemy power <input id=power type=number min=0></label><small>0 — estimate from enemy units</small></section>
+<section id=plan><h2>Suggested lineup</h2><p id=stats></p><div id=out></div><p id=left></p><aside>Front row for durable troops, back row for support and ranged units.</aside></section>
+</details><details><summary>Edit troops manually</summary><aside>One row per unit group. Check its count and power.</aside>
+<main id=armies></main></details>
+<details><summary>How the planner works</summary>
+<p>The planner compares each unit with the enemy, taking traits and positioning into account.</p>
+<p>Scores are estimates. Check the actual power requirement in game.</p>
+<p>Reference 1.0 • <a href="https://poe2db.tw/us/Conquerors_of_Wraeclast" target="_blank" rel=noopener>PoE2DB, unit traits</a> · <a href="https://poexile.com/factions/guide/your-army/" target="_blank" rel=noopener>PoExile, formation</a>. Independent local tool. Data stays in this browser. No game memory access.</p></details>
+<script>
+
+function board(pick){$('rethink').textContent=''
+function paint(id,arr){
+$(id).replaceChildren(...Array.from({length:8},(_,i)=>{
+let x=arr[i],el=document.createElement(x?'button':'div');el.className='tile'
+if(x){el.dataset.name=name(x);el.setAttribute('aria-label',name(x)+' × '+x.n);let img=new Image();img.src=icons[x.id];img.alt='';let badge=document.createElement('span');badge.textContent=x.n;el.append(img,badge)}
+return el}))
+}
+let enemy=[],allies=[],free=[]
+for(let x of state.b){if(Number.isInteger(x.pos)&&!enemy[x.pos])enemy[x.pos]=x;else free.push(x)}
+for(let x of free){let k=0;while(enemy[k])k++;enemy[k]=x}
+for(let x of [...pick].sort((a,b)=>Number(has(a,'Ranged'))-Number(has(b,'Ranged')))){
+let k=(has(x,'Ranged')?[4,5,6,7,0,1,2,3]:[0,1,2,3,4,5,6,7]).find(i=>!allies[i]);allies[k]=x}
+const order=state.layout||[0,1,2,3,4,7,6,5]
+if(state.siege&&allies[7]){let empty=Array.from({length:7},(_,i)=>i).find(i=>!allies[i]);allies[empty]=allies[7];delete allies[7]}
+paint('red',enemy);paint('green',state.siege?Array.from({length:8},(_,i)=>pick.find(x=>x.place===i)):allies)
+$('battleSiege').checked=!!state.siege
+$('moveHint').hidden=!state.siege
+$('green').onclick=e=>{
+if(!state.siege)return
+let target=Array.from($('green').children).indexOf(e.target.closest('.tile'))
+if(target<0)return
+let j=order.indexOf(7);[order[j],order[target]]=[order[target],order[j]]
+state.layout=order;plan()
+let after=solve().pick,removed=pick.filter(x=>!after.some(y=>y.source===x.source)),added=after.filter(x=>!pick.some(y=>y.source===x.source))
+let moved=after.filter(x=>pick.some(y=>y.source===x.source&&y.place!==x.place))
+$('rethink').textContent=added.length?'Swap • '+removed.map(x=>name(x)+' × '+x.n).join(', ')+' → '+added.map(x=>name(x)+' × '+x.n).join(', '):moved.length?'New formation • '+moved.map(x=>name(x)+' × '+x.n).join(', '):'Lineup checked • no swaps needed'
+}
+if(state.siege){let slot=$('green').children[order.indexOf(7)]
+for(let el of $('green').children){el.style.cursor='pointer';el.tabIndex=0;if(el.tagName!=='BUTTON')el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}}}
+if(slot){
+slot.draggable=true
+slot.setAttribute('aria-label','Move siege engine')
+let dragging=false
+function resetDrag(){dragging=false;for(let el of $('green').children)el.classList.remove('target')}
+slot.ondragstart=e=>{dragging=true;e.dataTransfer.setData('text/plain','siege');e.dataTransfer.effectAllowed='move'}
+slot.ondragend=resetDrag
+for(let el of $('green').children){
+el.ondragover=e=>{if(!dragging)return;e.preventDefault();e.dataTransfer.dropEffect='move';el.classList.add('target')}
+el.ondragleave=()=>el.classList.remove('target')
+el.ondrop=e=>{if(!dragging)return;e.preventDefault();resetDrag();if(el!==slot)el.click()}
+}
+slot.dataset.name='Siege engine • place manually';slot.tabIndex=0;slot.innerHTML='<img alt="Siege engine" style="object-fit:contain;background:#211910" src="data:image/png;base64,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">'}}
+
+$('redcap').textContent='Enemy　·　'+(state.power||sum(state.b))
+$('greencap').textContent='My army　·　'+sum(pick)
+$('fieldhint').textContent=state.b.length>8?'Only the first eight groups are shown':!pick.length?'Add reserve troops ↓':!state.b.length?'Add enemy troops ↓':sum(pick)<state.min?'Insufficient power':''
+}
+
+const units=[["Azak Spearfighter",7,"Human","Melee","FireWeak","EffectiveGargantuan"],["Azak Throatcutter",3,"Human","Melee","FireWeak"],["Azak Mauler",11,"Human","Gargantuan","Melee","FireWeak"],["Azak Shaman",7,"Human","Ranged","FireWeak","EmpowersMeleeWithFire"],["Elephant Tortoise",32,"Beast","Gargantuan","Melee","LightningWeak","EffectiveLightweight"],["Quadrilla",10,"Beast","Melee","LightningWeak","ArmourBreaking"],["Lost Men Brute",6,"Human","Melee","FireWeak","BlocksRangedAttacks"],["Lost Men Zealot",7,"Human","Ranged","FireWeak","UnholyMagic","EmpowersMeleeWithLightning","DamageLightning"],["Drudge Osseodon",12,"Beast","Gargantuan","Melee","LightningWeak"],["Wardrum Kin",9,"Lightweight","Melee","MotivatingPercent"],["Shaman Kin",5,"Lightweight","Ranged","DamageLightning"],["Feral Kin",2,"Lightweight","Melee","HitsTwice"],["Subdued Behemoth",18,"Beast","Gargantuan","Melee","LightningWeak"],["Gargoyle Demon",8,"Melee","ArmourStrong","Sturdy","BlocksRangedAttacks"],["Spined Necromancer",6,"Melee","UnholyMagic"],["Gemling Sniper",9,"Human","Ranged","FireWeak"],["Gemling Shieldbearer",11,"Human","Melee","FireWeak","BlocksRangedAttacks"],["Faithful Archer",9,"Human","Ranged","FireWeak","DamageFire"],["Righteous Axewielder",9,"Human","Melee","FireWeak","DamageFire"],["Twilight Order Priest",7,"Human","Ranged","FireWeak"],["Twilight Order Officer",8,"Human","Melee","FireWeak","BuffAlliedLife"],["Twilight Order Soldier",6,"Human","Melee","FireWeak","BlocksRangedAttacks"],["Ezomyte Soldier",4,"Human","Melee","FireWeak","BlocksRangedAttacks"],["Ezomyte Champion",8,"Human","Melee","FireWeak","BlocksRangedAttacks"],["Ezomyte Sharpshooter",4,"Human","Ranged","FireWeak","DamageFire"],["Hedge Knight",8,"Human","Melee","FireWeak","EffectiveAgainstUndead"],["Royal Knight",12,"Human","Melee","FireWeak","EffectiveAgainstUndead","ImmunityUndeadMagic"],["Ezomyte Longbowman",9,"Human","Melee","FireWeak","DamageFire","TargetsBackLine"],["Cultist Archer",7,"Human","Lightweight","Ranged","FireWeak","EffectiveAgainstBeasts"],["Ezomyte Cleaver",6,"Human","Melee","FireWeak"],["Adventurer",9,"Human","Melee","FireWeak","BuffAlliedLife"],["Iron Thaumaturgist",8,"Human","Ranged","FireWeak","DamageFire"],["Iron Pyromancer",13,"Human","Ranged","FireStrong","DamageFire"],["Seraph of Blind Devotion",40,"Melee","BuffAlliedLife"],["Skeleton Spriggan",6,"Ranged","FireWeak"],["Druidic Spriggan",9,"Ranged","FireWeak"],["Cultist Witch",6,"Human","Ranged","FireWeak"],["Cultist Soothsayer",10,"Human","Ranged","FireWeak","BuffsAllies"],["Faridun Spearwoman",5,"Human","Lightweight","Melee","FireWeak","EffectiveAgainstBeasts"],["Faridun Javelineer",5,"Human","Melee","FireWeak","ThrownWeapon"],["Faridun Impaler",11,"Human","Melee","FireWeak","DamageLightning"],["Faridun Heavy Infantry",7,"Human","Melee","FireWeak","BlocksRangedAttacks"],["Faridun Swordsman",6,"Human","Melee","FireWeak","HitsTwice"],["Faridun Butcher",13,"Human","Melee","FireWeak","EffectiveAgainstHumans"],["Faridun Corpse Strider",21,"Undead","Melee","DamageLightning","ThrownWeapon"],["Faridun Tormentor",7,"Undead","Ranged","DazesHumans","UnholyMagic"],["Faridun Plaguebringer",11,"Undead","Ranged","DazesHumans","UnholyMagic"],["Serpent Clan",6,"Beast","Melee","LightningWeak","DazesHumans"],["Bewitching Serpent",11,"Beast","Melee","LightningWeak","DazesHumans"],["Chained Chimera",31,"Beast","Gargantuan","Melee","LightningWeak","DamageFire","HitsTwice"],["Tasalio Trawler",7,"Human","Melee","FireWeak","DamageCold","EffectiveAgainstBeasts"],["Honoured Warmaster",13,"Melee","LightningStrong","Grounded"],["Spearfisher",7,"Human","Melee","FireWeak","EffectiveAgainstBeasts","ThrownWeapon"],["Jade Spearwoman",15,"Melee","LightningStrong","Grounded","ThrownWeapon"],["Karui Warrior",6,"Human","Melee","FireWeak"],["Jade Warrior",11,"Melee","LightningStrong","Grounded"],["Ancestral Hornbearer",7,"Human","Melee","FireWeak","MotivatingPercent"],["Ancestral Warrior",9,"Human","Melee","FireWeak","ArmourBreaking"],["Blackbark Demolisher",16,"Melee","ArmourBreaking","DamageFire"],["Ancestral Channeler",8,"Ranged","FireWeak","ColdWeak","LightningWeak","Intangible","DamageCold"],["Ancestral Guide",14,"Ranged","FireWeak","ColdWeak","LightningWeak","Intangible","DamageCold","AlliesIntangible"],["Primal Spirit",10,"Beast","Melee","LightningWeak","Unstoppable"],["Ngamahu Ravager",16,"Beast","Melee","LightningWeak","Unstoppable","DamageFire"],["Ngamahu Devastator",26,"Beast","Melee","LightningWeak","FireStrong","Unstoppable","DamageFire"],["Skulking Ghoul",1,"Undead","Melee","Vampiric"],["Winged Horror",4,"Undead","Ranged","Vampiric","DamageLightning"],["Blood Horde",7,"Undead","Melee","Vampiric"],["Blood Army",14,"Undead","Melee","Vampiric"],["Sanguar Chimera",36,"Undead","Melee","Vampiric","Unleashed"],["Bloodbound Archer",13,"Undead","Ranged","Vampiric","SiphoningShot"],["Execratus Poleaxe",7,"Undead","Melee","Vampiric","NeverRemoved"],["Bloodbound Axewielder",13,"Undead","Melee","Vampiric","AlwaysRemoved"],["Bloodbound Priest",15,"Undead","Ranged","Vampiric"],["Bloodbound Officer",10,"Undead","Melee","Vampiric","BuffAlliedLife"],["Bloodbound Retinue",15,"Undead","Melee","Vampiric","BuffAlliedLife"],["Bloodbound Soldier",6,"Undead","Melee","Vampiric","BlocksRangedAttacks"],["Wyvern Bat",25,"Undead","Melee","Vampiric","DazesHumans"]],$=id=>document.getElementById(id),key='poe2.army.ai.v1',test=['#test','#nativeTest','#boardPreview'].includes(location.hash)
+const tags='Human Melee FireWeak EffectiveGargantuan Gargantuan Ranged EmpowersMeleeWithFire Beast LightningWeak EffectiveLightweight ArmourBreaking BlocksRangedAttacks UnholyMagic EmpowersMeleeWithLightning DamageLightning Lightweight MotivatingPercent HitsTwice ArmourStrong Sturdy DamageFire BuffAlliedLife EffectiveAgainstUndead ImmunityUndeadMagic TargetsBackLine EffectiveAgainstBeasts FireStrong BuffsAllies ThrownWeapon EffectiveAgainstHumans Undead DazesHumans DamageCold LightningStrong Grounded ColdWeak Intangible AlliesIntangible Unstoppable Vampiric Unleashed SiphoningShot NeverRemoved AlwaysRemoved'.split(' ')
+const ru=tags.map(t=>t.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase())
+let state={a:[],b:[],slots:8,min:0,power:0},backup=null
+try{if(!test)state=JSON.parse(localStorage.getItem(key))||state}catch{}
+function row(id,n=1){return {id,n,p:units[id][1]}}
+function save(){try{if(!test&&!backup)localStorage.setItem(key,JSON.stringify(state))}catch{$('notice').textContent='Browser storage unavailable'}}
+const name=x=>units[x.id][0],has=(x,t)=>units[x.id].includes(t),strength=x=>x.p*x.n,sum=a=>a.reduce((s,x)=>s+strength(x),0)
+function attack(x,y){
+let v=0,plus=[],minus=[]
+for(let [f,t] of [['EffectiveGargantuan','Gargantuan'],['EffectiveLightweight','Lightweight'],['EffectiveAgainstUndead','Undead'],['EffectiveAgainstHumans','Human'],['EffectiveAgainstBeasts','Beast'],['DamageFire','FireWeak'],['DamageCold','ColdWeak'],['DamageLightning','LightningWeak']])
+if(has(x,f)&&has(y,t)){v+=.7;plus.push('double damage • '+ru[tags.indexOf(t)])}
+for(let [f,t,msg,k] of [['Ranged','BlocksRangedAttacks','ranged protection',.75],['UnholyMagic','ImmunityUndeadMagic','unholy magic immunity',1],['DamageFire','FireStrong','fire resistance',.4],['DamageLightning','LightningStrong','lightning resistance',.4]])
+if(has(x,f)&&has(y,t)){v-=k;minus.push(msg)}
+return {v,plus,minus}}
+function rate(x){
+let factor=1,good=[],bad=[]
+for(let y of state.b){let a=attack(x,y),b=attack(y,x);factor+=(a.v-b.v*.8)*strength(y)/sum(state.b)
+for(let [arr,ms,prefix] of [[good,a.plus,'our bonus'],[good,b.minus,'our defense'],[bad,b.plus,'enemy bonus'],[bad,a.minus,'enemy defense']])for(let m of ms)arr.push(name(y)+' — '+prefix+' • '+m)}
+return {...x,score:strength(x)*Math.max(.15,factor),good,bad}}
+function deploy(pool,pick,rest){
+const siege=(state.layout||[0,1,2,3,4,7,6,5]).indexOf(7)
+const positions=[0,1,2,3,4,5,6,7].filter(i=>i!==siege)
+const min=Math.min(state.min,sum(pick))
+const cols=Array.from({length:4},()=>[])
+state.b.forEach((y,i)=>cols[(y.pos??i)%4].push(y))
+let a=Array(8).fill(null),ordered=pick.slice().sort((x,y)=>Number(has(x,'Ranged'))-Number(has(y,'Ranged')))
+for(let x of ordered){let k=positions.find(i=>!a[i]&&has(x,'Ranged')===(i>=4))??positions.find(i=>!a[i]);a[k]=x}
+const adj=positions.map(i=>positions.filter(j=>Math.abs(i%4-j%4)+Math.abs((i>>2)-(j>>2))===1))
+const base=new Map(pool.map(x=>[x,Array.from({length:8},(_,i)=>{
+let col=cols[i%4],r=has(x,'Ranged'),front=i<4
+let v=x.score*(front===r?(r?.63:.79):1)
+if(front&&has(x,'BlocksRangedAttacks')&&col.some(y=>has(y,'Ranged')))v+=strength(x)*.25
+if(col.length)v+=strength(x)*.29*col.reduce((n,y)=>n+(attack(x,y).v-.8*attack(y,x).v)*strength(y),0)/sum(col)
+return v})]))
+function grade(){
+let score=0
+for(let k=0;k<positions.length;k++){
+let i=positions[k],x=a[i];if(!x)continue
+let friends=adj[k].map(j=>a[j]).filter(Boolean)
+score+=base.get(x)[i]
+if(i>=4&&has(x,'Ranged')&&(!a[i-4]||has(a[i-4],'Ranged')))score-=strength(x)*.14
+if(i>=4&&a[i-4]&&(has(x,'BuffsAllies')||has(x,'AlliesIntangible')))score+=strength(a[i-4])*.32
+if(has(x,'Unleashed')&&!friends.length)score+=strength(x)*.55
+for(let y of friends){
+if(has(x,'BuffAlliedLife'))score+=.16*strength(y)
+if(has(y,'Melee')&&(has(x,'EmpowersMeleeWithFire')||has(x,'EmpowersMeleeWithLightning'))){
+let weak=has(x,'EmpowersMeleeWithFire')?'FireWeak':'LightningWeak'
+score+=strength(y)*(state.b.some(z=>has(z,weak))?.23:.07)
+}}
+if(has(x,'MotivatingPercent'))for(let j of positions)if(a[j]&&j!==i&&((j>>2)===(i>>2)||j%4===i%4))score+=.15*strength(a[j])
+}return score}
+for(let round=0;round<18;round++){
+let best=grade()+.001,change=null,total=sum(a.filter(Boolean))
+for(let i of positions){
+let x=a[i]
+for(let j of positions)if(j>i){let y=a[j];a[i]=y;a[j]=x;let v=grade();a[i]=x;a[j]=y;if(v>best){best=v;change=[i,j,false]}}
+if(x)for(let j=0;j<rest.length;j++){
+let y=rest[j];if(total-strength(x)+strength(y)<min)continue
+a[i]=y;let v=grade();a[i]=x;if(v>best){best=v;change=[i,j,true]}}
+}
+if(!change)break
+let [i,j,bench]=change,b=bench?rest:a;[a[i],b[j]]=[b[j],a[i]]
+}
+let result=[]
+a.forEach((x,i)=>{if(x)result.push({...x,place:i})})
+return {pick:result,rest}}
+
+
+function solve(){
+let all=state.a.map((x,source)=>({...rate(x),source})).sort((a,b)=>b.score-a.score),pick=all.slice(0,state.slots),rest=all.slice(state.slots)
+while(sum(pick)<state.min){let best
+for(let x of pick)for(let y of rest){let gain=strength(y)-strength(x);if(gain<=0)continue;let loss=(x.score-y.score)/Math.min(gain,state.min-sum(pick));if(!best||loss<best.loss)best={x,y,loss}}
+if(!best)break
+pick[pick.indexOf(best.x)]=best.y;rest[rest.indexOf(best.y)]=best.x}
+return state.siege?deploy(all,pick,rest):{pick,rest}}
+function traits(x){return units[x.id].slice(2).map(t=>ru[tags.indexOf(t)]).join(' · ')}
+function plan(){if(state.siege)state.slots=Math.min(7,state.slots);$('slots').max=state.siege?7:8;threats();
+save();let {pick,rest}=solve();board(pick);let p=sum(pick),e=state.power||sum(state.b)
+$('stats').innerHTML=(!state.a.length?'Add reserve troops. ':'')+(!state.b.length?'Enter enemy troops for recommendations. ':'')+'<strong>Power '+p+'</strong>　/　Enemy '+e+'　•　Slots '+pick.length+' of '+state.slots+(p<state.min?'<div class=bad>Even the strongest lineup falls '+(state.min-p)+' power short of the requirement.</div>':p<e?'<div class=bad>The enemy has '+(e-p)+' more power. Consider reinforcements.</div>':'')
+$('out').innerHTML=pick.map(x=>'<article><b>'+(state.siege?(x.place<4?'I':'II')+' • '+(x.place%4+1)+'　':'')+name(x)+' × '+x.n+'</b>　'+strength(x)+'<aside>'+(state.siege?(x.place<4?'Front row':'Back row'):has(x,'Ranged')?'Back row':'Front row')+' • '+traits(x)+'</aside>'+x.good.map(t=>'<div class=good>＋ '+t+'</div>').join('')+x.bad.map(t=>'<div class=bad>− '+t+'</div>').join('')+(!x.bad.length&&!x.good.length?'By base power':'')+'</article>').join('')
+$('left').innerHTML=rest.length?'Keep in reserve • '+rest.map(x=>name(x)+' × '+x.n+' — '+(x.bad[0]||'lower priority')).join(' / '):''}
+function options(k){
+let q=$('q'+k).value.toLowerCase().replaceAll('ё','е')
+$('s'+k).innerHTML=units.map((u,i)=>[i,u[0]]).filter(([i,n])=>(n+' '+traits({id:i})).toLowerCase().replaceAll('ё','е').includes(q)).sort((a,b)=>a[1].localeCompare(b[1],'ru')).map(([i,n])=>'<option value="'+i+'">'+n+' • '+units[i][1]+'</option>').join('')
+preview(k)}
+function preview(k){let s=$('s'+k);$('t'+k).textContent=s.value?traits({id:+s.value}):'No matches'}
+function add(k){let id=$('s'+k).value;if(!id)return;state[k].push(row(+id));render(k);plan()}
+function render(k){
+$('r'+k).innerHTML=state[k].map((x,i)=>'<article><b>'+name(x)+'</b><aside>'+traits(x)+'</aside><div class=line>'+['n','p'].map(f=>'<label>'+(f==='n'?'Troops':'Power / unit')+' <input type=number min=1 max=99999 value="'+x[f]+'" data-i="'+i+'" data-f="'+f+'"></label>').join('')+'<button aria-label="Remove" data-del="'+i+'">×</button></div></article>').join('')}
+for(let k of ['a','b']){
+$('armies').insertAdjacentHTML('beforeend','<section><h2 id="'+(k==='a'?'mine':'enemy')+'">'+(k==='a'?'My reserve':'Enemy')+'</h2><input type=search id=q'+k+' placeholder="Name or trait…"><select id=s'+k+'></select><aside id=t'+k+'></aside><p><button id=add'+k+'>＋ Add unit</button></p><div id=r'+k+'></div></section>')
+options(k);$('q'+k).oninput=()=>options(k);$('s'+k).onchange=()=>preview(k);$('add'+k).onclick=()=>add(k)
+$('r'+k).onclick=e=>{if(e.target.dataset.del!=null){state[k].splice(+e.target.dataset.del,1);render(k);plan()}}
+$('r'+k).oninput=e=>{let t=e.target;state[k][t.dataset.i][t.dataset.f]=Math.min(99999,Math.max(1,Math.floor(+t.value||1)));plan()}
+$('r'+k).onchange=e=>{let t=e.target;t.value=state[k][t.dataset.i][t.dataset.f]}}
+const fields=['slots','min','power']
+function draw(){fields.forEach(f=>$(f).value=state[f]);render('a');render('b');plan()}
+fields.forEach(f=>{$(f).oninput=()=>{state[f]=Math.min(f==='slots'?8:99999999,Math.max(f==='slots'?1:0,Math.floor(+$(f).value||0)));plan()};$(f).onchange=()=>$(f).value=state[f]})
+$('clear').onclick=()=>{state.b=[];if(state.siege)state.slots=8;state.siege=false;state.min=state.power=0;$('qb').value='';options('b');draw()}
+$('demo').onclick=()=>{if(backup){state=backup;backup=null}else{backup=state;state={a:[row(22,4),row(25,2),row(24,4)],b:[row(24,3),row(44,1)],slots:2,min:0,power:0}}
+$('notice').textContent=backup?'SAMPLE BATTLE • changes will not be saved':'';$('demo').textContent=backup?'Restore my reserve':'Try sample battle';draw()}
+draw()
+if(location.hash==='#test'){
+$('demo').click();if(solve().pick.length!==2)throw Error()
+$('demo').click();$('qa').value="hedge knight";options('a');$('adda').click();if(state.a[0].id!==25)throw Error()
+state.a=[row(22,2),row(25)];state.slots=1;state.b=[row(24)];if(solve().pick[0].id!==22)throw Error()
+state.b=[row(44)];if(solve().pick[0].id!==25)throw Error()
+state.a.push(row(24,3));state.min=12;if(sum(solve().pick)!==12)throw Error()
+$('clear').click();if(!state.b.length&&state.a.length===3&&units.length===77)document.title='ARMY_PASS'}
+const starter=[[1,39],[2,11],[3,60],[5,13],[6,17],[7,16],[25,19],[28,21],[29,85],[31,7],[34,23],[36,18],[38,57],[39,36],[40,9],[41,14],[42,41],[43,21],[44,7],[45,13],[47,19],[48,17],[65,23]]
+let pending=[],known={},dir=null,seen=new Set(),busy=false,chain=Promise.resolve()
+try{known=JSON.parse(localStorage.getItem('army.faces.ai.v1'))||{}}catch{}
+const cv=(w,h)=>{let c=document.createElement('canvas');c.width=w;c.height=h;return c}
+function patch(src,x,y,w,h,W,H){let c=cv(W,H);c.getContext('2d').drawImage(src,x,y,w,h,0,0,W,H);return c}
+function vec(c){let d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;return Array.from(d).filter((_,i)=>i%4!==3)}
+function diff(a,b){return a.reduce((s,x,i)=>s+Math.abs(x-b[i]),0)/a.length}
+function glyphs(c){
+let w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data
+let lit=(x,y)=>d[4*(y*w+x)+1]>114,cols=[],out=[]
+for(let x=0;x<w;x++){let yy=[];for(let y=0;y<h;y++)if(lit(x,y))yy.push(y);cols.push(yy)}
+for(let x=0;x<w;){if(!cols[x].length){x++;continue}let l=x,ys=[]
+while(x<w&&cols[x].length)ys.push(...cols[x++])
+let t=Math.min(...ys),H=Math.max(...ys)-t+1;if(H<4||x-l<2)continue
+if(x-l>=9&&x-l>H*.93){let m=Math.max(2,Math.round((x-l)/(H*.77)));for(let j=0;j<m;j++){let L=l+Math.round(j*(x-l)/m),W=l+Math.round((j+1)*(x-l)/m)-L;out.push(...glyphs(patch(c,L,t,W,H,W,H)))}continue}let a=vec(patch(c,l,t,x-l,H,7,10)).filter((_,i)=>i%3===1).map(z=>Math.min(255,z*1.35));a.push(...Array(12).fill(200*(x-l)/H));out.push(a)}
+return out}
+let font=[]
+for(let f of ['Georgia','Times New Roman','Arial','Cambria','Segoe UI'])for(let n=0;n<10;n++)for(let size of [13,14,15]){
+let c=cv(22,22),g=c.getContext('2d');g.fillStyle='#ded9c8';g.font=size+'px '+f;g.textAlign='center';g.fillText(n,11,16);let a=glyphs(c)[0];if(a)font.push([n,a])}
+for(let n=0;n<100;n++){let c=cv(32,13),g=c.getContext('2d');g.fillStyle='#080809';g.fillRect(0,0,32,13);g.font='14px Georgia';g.textAlign='center';g.fillStyle='#dddaca';g.fillText(n,16,11);let a=glyphs(c);if(a.length===String(n).length)a.forEach((v,i)=>font.push([+String(n)[i],v]))}
+function readNum(gs){return gs.map(g=>font.concat(known.digits||[]).map(([n,a])=>[diff(g,a),n]).sort((a,b)=>a[0]-b[0])[0][1]).join('')}
+function locate(c,enemyColumns=false){
+let w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data,pts=[]
+for(let y=42;y<h-5;y++){
+let off=4*y*w
+for(let x=12;x<w-10;x++){
+if(d[off+4*x+1]<53||d[off+4*x+5]>29)continue
+let l=x+1;while(x+1<w&&d[off+4*x+5]<30&&x-l<75)x++
+let a=x-l+1;if(a<23||a>70||d[off+4*x+5]<53)continue
+let X=Math.round(l+a/2)
+if(!pts.slice(-60).some(p=>Math.abs(p.x-X)<3&&Math.abs(p.y-y)<a*.54))pts.push({x:X,y,a})
+}}
+if(pts.length>3500)return null;let best=null
+for(let p of pts){for(let q of pts){if(Math.abs(q.y-p.y)>3||Math.abs(q.a-p.a)>4||q.x-p.x<p.a*2.7||q.x-p.x>p.a*3.22)continue
+let dx=q.x-p.x,dy=dx*.869,hit=[]
+if(enemyColumns&&w===480&&Math.abs(dx-101)<4){
+let top=p.y
+if(pts.some(t=>Math.abs(t.y-(top-dy))<4&&Math.abs(t.a-p.a)<3&&[74,175,277,378].some(X=>Math.abs(X-t.x)<4)))top-=dy
+for(let j=0;j<2;j++)for(let i=0;i<4;i++){
+let r=pts.find(t=>Math.abs(t.x-[74,175,277,378][i])<5&&Math.abs(t.y-top-j*dy)<5&&Math.abs(t.a-p.a)<4)
+if(r)hit.push([r.x,r.y+7,j*4+i])}
+if(hit.length>=2&&(!best||hit.length>best.hit.length))best={hit,dx:101}
+continue
+}
+for(let j=0;j<4;j++)for(let i=0;i<4;i++){let x=p.x+i*dx,y=p.y+j*dy
+let r=pts.find(t=>Math.abs(t.x-x)<5&&Math.abs(t.y-y)<5&&Math.abs(t.a-p.a)<4)
+if(r)hit.push([r.x,r.y+Math.round(dx*.073),j*4+i])}
+if(hit.length>=4&&(!best||hit.length>best.hit.length))best={hit,dx}
+}}
+return best}
+function extract(c,grid){
+let {hit,dx}=grid,s=dx/101.2
+let data=hit.map(([x,y,index])=>{
+let face=vec(patch(c,x-43*s,y-63*s,86*s,49*s,15,9)),pic=patch(c,x-47*s,y-66*s,94*s,80*s,94,80).toDataURL()
+let gs=glyphs(patch(c,x-16*s,y-6*s,32*s,13*s,32,13))
+let n=readNum(gs),id=storedFaces().filter(k=>diff(face,known[k])<12).sort((a,b)=>diff(face,known[a])-diff(face,known[b]))[0]?.replace('enemy','')
+return {face,pic,gs,n,id,index}})
+let start=[0,8].sort((a,b)=>score(b)-score(a))[0]
+function score(o){return data.filter(r=>starter[o+r.index]&&+r.n===starter[o+r.index][1]).length}
+for(let r of data){
+let old=pending.find(t=>t.face&&diff(t.face,r.face)<12)
+let guess=references.find(t=>diff(t.face,r.face)<12);if(guess)guess=[guess.id]
+if(r.id===undefined&&guess){r.id=guess[0];r.guess=true;}
+if(!old&&r.id!=null)old=pending.find(t=>t.id!==''&&+t.id===+r.id);if(old){if(old.id==null)old.id=r.id;if(!old.edited)old.n=r.n||old.n;old.pic=r.pic;old.gs=r.gs}
+else pending.push(r)}
+
+showDraft();return data.length}
+
+function showDraft(){if(pending.length){$('imports').open=true;$('imports').scrollIntoView()}
+$('actions').hidden=!pending.length
+$('tabsShot').textContent=pending.length?'Unique units • '+pending.length:''
+$('queue').innerHTML=pending.map((r,j)=>{
+let pic=r.pic
+return '<article><img src="'+(pic||icons[r.id]||r.defaultIcon)+'"><input aria-label="Count" type=number min=1 max=99999 value="'+r.n+'" data-j="'+j+'"><select title="'+(units[r.id]?.[0]||'Choose unit')+'" data-j="'+j+'"><option value="">Skip</option>'+units.map((u,i)=>'<option value="'+i+'" '+(String(r.id)===String(i)?'selected':'')+'>'+u[0]+'</option>').join('')+'</select></article>'
+}).join('')}
+$('queue').oninput=e=>{let t=e.target;if(t.tagName==='SELECT')t.title=t.selectedOptions[0].text;else pending[t.dataset.j].edited=true;pending[t.dataset.j][t.tagName==='SELECT'?'id':'n']=t.value}
+$('sample').onclick=()=>{if(!pending.length||confirm('Replace draft with sample cards?')){pending=starter.map(([id,n])=>({id,n,guess:true,defaultIcon:icons[id]}));showDraft()}}
+function discard(){pending=[];showDraft();$('cal').replaceChildren()}
+$('discard').onclick=discard
+function commit(full){
+if(backup)return alert('Exit the sample battle first.')
+let m=new Map()
+for(let r of pending){if(r.id==null||r.id==='')continue
+if(!Number.isInteger(+r.n)||+r.n<1||+r.n>99999)return alert('Check count • '+units[r.id][0])
+m.set(+r.id,r)}
+if(!m.size)return alert('Select troops to import')
+if(!confirm((full?'Replace entire reserve?':'Update selected types and merge their rows?')+' Units '+m.size+' of '+pending.length))return
+state.a=full?[]:state.a.filter(x=>!m.has(x.id))
+for(let [id,r] of m){state.a.push(row(id,+r.n));if(r.face){remember(id,r.face);if(r.gs.length===String(r.n).length){known.digits=(known.digits||[]).concat(r.gs.map((a,i)=>[+String(r.n)[i],a])).slice(-180)}}}
+if(!test)try{localStorage.setItem('army.faces.ai.v1',JSON.stringify(known))}catch{alert('Could not save portraits')}
+discard();$('imports').open=false;draw();scrollTo(0,0)}
+$('apply').onclick=()=>commit(false);$('replace').onclick=()=>commit(true)
+async function scan(file,manual){await learning;
+let im=await createImageBitmap(file),c=cv(im.width,im.height);c.getContext('2d').drawImage(im,0,0);im.close()
+let grid=locate(c)
+if(grid){extract(c,grid);$('info').textContent='Duplicates merged';return}
+$('info').textContent='Grid missing. To mark it, open PNG manually.'
+if(!manual)return
+$('cal').textContent='Click the centers of the first and fourth counts in the top row.'
+$('cal').append(c);let p
+c.onclick=e=>{let x=e.offsetX*c.width/c.clientWidth,y=e.offsetY*c.height/c.clientHeight
+if(!p){p=[x,y];return}
+let dx=(x-p[0])/3;if(dx<35){p=null;return}
+let hit=Array.from({length:16},(_,i)=>[p[0]+i%4*dx,p[1]+Math.floor(i/4)*dx*.869,i]).filter(([x,y])=>y+8<c.height)
+extract(c,{hit,dx});$('cal').replaceChildren();$('info').textContent='Check cards and skip empty slots'}}
+function enqueue(f,manual){chain=chain.then(()=>scan(f,manual)).catch(()=>{$('info').textContent='Read failed. Open PNG manually.'});return chain}
+$('files').onchange=e=>{for(let f of e.target.files)enqueue(f,true);e.target.value=''}
+async function poll(first=false){
+if(!dir||busy)return;busy=true;let h=dir
+try{let fresh=[]
+for await(let [n,v] of h.entries())if(v.kind==='file'&&/\.png$/i.test(n)&&!seen.has(n)){if(first)seen.add(n);else fresh.push([n,v])}
+for(let [n,v] of fresh.sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true}))){
+if(dir!==h)return
+let f=await v.getFile();if(!f.size||Date.now()-f.lastModified<900)continue
+seen.add(n);await enqueue(f,false)}
+}catch{stopWatch('Folder access lost. Select it again.')}finally{busy=false}}
+function stopWatch(msg){dir=null;$('watch').textContent='Watch folder Win + Print Screen';$('info').textContent=msg}
+$('watch').onclick=async()=>{
+if(dir)return stopWatch('Folder watch off')
+try{dir=await showDirectoryPicker({mode:'read',startIn:'pictures'});seen.clear();$('watch').textContent='Stop • '+dir.name;$('info').textContent='Waiting for a new PNG…';await poll(true)}catch{stopWatch('No folder selected. Open in Edge or Chrome.')}}
+setInterval(()=>poll(),2000)
+
+let references=[]
+function storedFaces(){return Object.keys(known).filter(k=>k!=='digits'&&Array.isArray(known[k]))}
+function remember(id,face){
+for(let k of storedFaces())if(diff(known[k],face)<12)delete known[k]
+known[id]=face
+}
+function repairNames(){
+let changed=false
+for(let [wrong,right,n] of [[0,1,39],[4,6,17]]){
+let ref=references.find(t=>t.id===right)
+if(!ref)continue
+let matched=false
+for(let k of storedFaces())if(+k.replace('enemy','')===wrong&&diff(known[k],ref.face)<12){delete known[k];matched=true}
+let old=state.a.filter(x=>x.id===wrong)
+if(old.length===1&&!state.a.some(x=>x.id===right)&&old[0].p===units[wrong][1]&&(matched||old[0].n===n)){
+Object.assign(old[0],row(right,old[0].n));changed=true}
+}
+if(changed)draw()
+}
+const learning=(async()=>{
+references.push(...templates[0]);font.unshift(...templates[1]);
+if(location.hash==='#nativeTest'){
+state.a=[row(0,39),row(4,17)]
+known={0:references[0].face,4:references[4].face}
+repairNames()
+}else if(!test){
+try{if(!localStorage.getItem('army.names.fix16')){
+repairNames()
+localStorage.setItem('army.faces.ai.v1',JSON.stringify(known))
+localStorage.setItem('army.names.fix16','1')
+}}catch{repairNames()}
+}
+})()
+if(window.chrome?.webview){
+$('watch').hidden=true
+$('watch').parentElement.nextElementSibling.textContent='Open your reserve on the primary display. Use the reserve key (default F6) or the top button. Scroll down and repeat. The crop is processed in memory. Verify names and counts before applying.'
+window.chrome.webview.addEventListener('message',async e=>{await learning;if(e.data.startsWith("E:")){await chain;let bytes=Uint8Array.from(atob(e.data.slice(2)),x=>x.charCodeAt(0));await enemyScan(new Blob([bytes],{type:"image/png"}));return}let b=Uint8Array.from(atob(e.data),x=>x.charCodeAt(0));await enqueue(new Blob([b],{type:'image/png'}),false)})
+}
+function threats(){
+$('esummary').innerHTML=state.b.map(y=>{
+let vs=state.a.map(x=>{let a=attack(x,y),b=attack(y,x);return {x,r:a.v-.8*b.v,why:a.plus.concat(b.minus),risk:b.plus.concat(a.minus)}}).sort((a,b)=>b.r-a.r||strength(b.x)-strength(a.x))
+let best=vs.find(v=>v.r>0&&v.why.length),bad=vs.filter(v=>v.r<0&&v.risk.length).pop()
+return '<article><b>'+name(y)+' × '+y.n+'</b>　'+strength(y)+'<aside>'+traits(y)+'</aside>'+(best?'<p class=good>Counter • '+name(best.x)+'<br>'+best.why.join(', ')+'</p>':state.a.length?'No clear counter in reserve':'Add reserve troops')+(bad?'<div class=bad>At risk • '+name(bad.x)+' — '+bad.risk.join(', ')+'</div>':'')+'</article>'}).join('')}
+threats()
+let foes=[]
+function foeDraft(){
+$('eactions').hidden=!foes.length
+$('ecards').innerHTML=foes.map((r,j)=>'<article style="grid-area:'+ (1+Math.floor(r.pos/4))+' / '+(r.pos%4+1)+'"><small>'+(r.pos<4?'II':'I')+' • '+(r.pos%4+1)+'</small> <img src="'+r.pic+'"><input type=number min=1 data-j="'+j+'" value="'+r.n+'"><select data-j="'+j+'"><option value="">Select unit or skip</option>'+units.map((u,i)=>'<option value="'+i+'" '+(String(r.id)===String(i)?'selected':'')+'>'+u[0]+'</option>').join('')+'</select><small>'+(r.id==null?'Unknown portrait':'Check match')+'</small></article>').join('')}
+$('ecards').oninput=e=>{let t=e.target;foes[t.dataset.j][t.tagName==='SELECT'?'id':'n']=t.value;foePower()}
+$('ecancel').onclick=()=>{foes=[];foeDraft();$('emsg').textContent='Draft cleared'}
+$('euse').onclick=()=>{
+if(backup)return alert('Close sample battle')
+let chosen=foes.filter(x=>x.id!=null&&x.id!=='')
+if(!chosen.length||chosen.some(x=>!Number.isInteger(+x.n)||+x.n<1||+x.n>99999))return alert('Check types and counts')
+if(chosen.length<foes.length&&!confirm('Groups to skip • '+(foes.length-chosen.length)))return
+state.b=chosen.map(x=>({...row(+x.id,+x.n),pos:x.pos}));state.power=0;state.siege=$('siege').checked;state.slots=state.siege?7:8;state.min=0
+for(let r of chosen)remember(r.id,r.face)
+try{if(!test&&location.hash!=='#nativeTest')localStorage.setItem('army.faces.ai.v1',JSON.stringify(known))}catch{}
+$('ecancel').click();$('emsg').textContent='Enemy updated. Check mission minimum power.';$('intel').open=false;draw();scrollTo(0,0)}
+$('clear').addEventListener('click',()=>$('ecancel').click())
+$('efile').onchange=e=>{let f=e.target.files[0];if(f)enemyScan(f);e.target.value=''}
+async function enemyScan(f){
+await learning
+let im=await createImageBitmap(f),c=cv(im.width,im.height);c.getContext('2d').drawImage(im,0,0);im.close()
+foes=[];$('siege').checked=false;foeDraft();$('intel').open=true;$('intel').scrollIntoView()
+enemyRead(c)
+}
+function detectSiege(c){
+if(c.width<165||c.height<70)return false
+let d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,w=c.width
+let mask=[2886, 2887, 3363, 3364, 3365, 3366, 3367, 3368, 3369, 3842, 3843, 3844, 3849, 3850, 3851, 4321, 4322, 4330, 4331, 4801, 4802, 4810, 4811, 4812, 4816, 4817, 4818, 4819, 4820, 4824, 4825, 4826, 4827, 4832, 4833, 4834, 4835, 4836, 4837, 4840, 4841, 4845, 4846, 4850, 4851, 4852, 4853, 4854, 4860, 4861, 4862, 4863, 4864, 4875, 4876, 4877, 4878, 4879, 4884, 4885, 4886, 4887, 4888, 4889, 4890, 4893, 4894, 4899, 4900, 4903, 4904, 4905, 4906, 4907, 4908, 4911, 4912, 4916, 4917, 4921, 4922, 4923, 4924, 4925, 5281, 5282, 5291, 5292, 5295, 5296, 5297, 5300, 5307, 5308, 5312, 5313, 5315, 5316, 5320, 5321, 5325, 5326, 5329, 5330, 5331, 5334, 5335, 5336, 5339, 5340, 5341, 5344, 5345, 5354, 5355, 5356, 5359, 5360, 5361, 5364, 5365, 5366, 5369, 5370, 5371, 5373, 5374, 5379, 5380, 5383, 5384, 5386, 5387, 5391, 5392, 5396, 5397, 5400, 5401, 5402, 5405, 5406, 5760, 5761, 5762, 5771, 5772, 5775, 5776, 5787, 5788, 5792, 5793, 5796, 5800, 5801, 5805, 5806, 5809, 5810, 5815, 5816, 5819, 5820, 5824, 5825, 5826, 5834, 5835, 5840, 5841, 5844, 5845, 5850, 5851, 5853, 5854, 5855, 5858, 5859, 5863, 5864, 5867, 5871, 5872, 5875, 5876, 5877, 5880, 5881, 5885, 5886, 5887, 6241, 6242, 6251, 6252, 6254, 6255, 6264, 6265, 6266, 6267, 6268, 6272, 6276, 6280, 6281, 6282, 6283, 6284, 6285, 6286, 6288, 6289, 6295, 6296, 6298, 6299, 6300, 6301, 6302, 6303, 6304, 6305, 6306, 6313, 6314, 6320, 6321, 6324, 6325, 6331, 6334, 6335, 6338, 6339, 6343, 6347, 6351, 6352, 6354, 6355, 6356, 6357, 6359, 6360, 6361, 6362, 6363, 6364, 6365, 6366, 6367, 6721, 6722, 6730, 6731, 6732, 6734, 6735, 6743, 6744, 6747, 6748, 6752, 6756, 6760, 6761, 6765, 6766, 6768, 6769, 6775, 6776, 6778, 6779, 6793, 6794, 6800, 6801, 6804, 6805, 6811, 6814, 6815, 6816, 6818, 6823, 6827, 6831, 6832, 6834, 6836, 6837, 6839, 6840, 7201, 7202, 7203, 7210, 7211, 7214, 7215, 7216, 7222, 7223, 7227, 7228, 7231, 7232, 7236, 7240, 7241, 7245, 7246, 7249, 7250, 7255, 7256, 7258, 7259, 7260, 7274, 7275, 7280, 7281, 7284, 7285, 7290, 7291, 7295, 7296, 7297, 7298, 7302, 7303, 7307, 7311, 7312, 7313, 7316, 7317, 7319, 7320, 7321, 7682, 7683, 7684, 7688, 7689, 7690, 7695, 7696, 7697, 7702, 7703, 7707, 7708, 7711, 7712, 7715, 7716, 7717, 7720, 7721, 7725, 7726, 7729, 7730, 7734, 7735, 7736, 7739, 7740, 7741, 7754, 7755, 7759, 7760, 7761, 7764, 7765, 7769, 7770, 7771, 7775, 7776, 7777, 7782, 7783, 7786, 7787, 7788, 7791, 7792, 7793, 7796, 7797, 7800, 7801, 7802, 8163, 8164, 8165, 8166, 8167, 8168, 8169, 8176, 8177, 8178, 8179, 8180, 8181, 8183, 8184, 8185, 8186, 8188, 8189, 8190, 8191, 8192, 8193, 8194, 8195, 8196, 8197, 8198, 8200, 8201, 8205, 8206, 8210, 8211, 8212, 8213, 8214, 8215, 8220, 8221, 8222, 8223, 8224, 8225, 8235, 8236, 8237, 8238, 8239, 8240, 8244, 8245, 8246, 8247, 8248, 8249, 8250, 8256, 8257, 8261, 8262, 8263, 8264, 8265, 8266, 8267, 8268, 8269, 8271, 8272, 8276, 8277, 8281, 8282, 8283, 8284, 8285, 8286, 8670, 8677, 8678, 8724, 8725, 8736, 8737, 8741, 8748, 8749, 9150, 9157, 9158, 9204, 9205, 9215, 9216, 9221, 9228, 9229, 9684, 9685, 9693, 9694, 9695, 10164, 10165].map(i=>Math.floor(i/480)*w+i%480)
+for(let y=Math.max(0,c.height-205);y<=c.height-25;y++)for(let x=Math.max(0,Math.floor(w/2)-130);x<=Math.min(w-130,w/2+65);x++){
+let i=y*w+x,hits=0
+for(let j=0;j<mask.length;j+=29)if(d[4*(i+mask[j])+1]>99)hits++
+if(hits<mask.length/29*.67)continue
+let count=0,total=0
+for(let n of mask)if(d[4*(i+n)+1]>99)count++
+if(count<mask.length*.76)continue
+for(let a=0;a<25;a++)for(let b=0;b<130;b++)if(d[4*(i+a*w+b)+1]>99)total++
+if(total<mask.length*1.6)return true
+}return false}
+function applySiege(v){state.siege=v;state.slots=v?7:8;$('slots').value=state.slots;plan()}
+$('battleSiege').onchange=e=>applySiege(e.target.checked)
+function enemyRead(c){
+if(c.width>=1920&&c.height===1080)c=patch(c,c.width-1920+710,380,480,375,480,375)
+$('siege').checked=detectSiege(c)
+$('siegeStatus').textContent=$('siege').checked?'Siege requirement detected':'Siege requirement unclear • check manually'
+let grid=locate(c,true)
+if(!grid||grid.hit.length>8){$('emsg').textContent='Enemy grid missing. Show the two-row mission screen on the primary display at 1920×1080.';return}
+for(let [x,y,j] of grid.hit){
+let s=grid.dx/101.2,face=vec(patch(c,x-43*s,y-63*s,86*s,49*s,15,9)),pic=patch(c,x-47*s,y-66*s,94*s,80*s,94,80).toDataURL()
+let gs=glyphs(patch(c,x-16*s,y-6*s,32*s,13*s,32,13))
+let a=storedFaces().map(k=>({face:known[k],id:+k.replace('enemy','')})).concat(references).map(v=>({id:v.id,d:diff(face,v.face)})).sort((a,b)=>a.d-b.d)[0]
+foes.push({face,pic,n:readNum(gs),id:a&&a.d<32?a.id:undefined,dist:a?.d,pos:j})}
+foeDraft()
+$('emsg').textContent='Detected slots • '+foes.length+'. Check power in game. Top row II, bottom row I.'
+foePower()
+if(location.hash==='#nativeTest'){
+let data=foes.map(x=>[x.id,x.n,Math.round(x.dist)]);let total=$('epower').textContent
+if(foes.every(r=>r.id!=null&&+r.n>0))$('euse').click()
+let qgrid=$('queue'),measure=()=>[new Set([...qgrid.children].map(c=>c.offsetLeft)).size,new Set([...qgrid.children].map(c=>c.offsetTop)).size].join('x')
+$('imports').open=true
+let blank=patch(c,0,0,c.width,c.height,c.width,c.height);blank.getContext('2d').clearRect(0,270,480,60)
+let before=state.a
+state.a=starter.map(([id,n])=>row(id,n));draw()
+let ids=()=>Array.from($('green').children,x=>x.dataset.name).sort().join(',')
+let orig=ids()
+for(let i=0;i<8;i++){$('green').children[i].click();if(!$('green').children[i].dataset.name.startsWith('Siege')||solve().pick.length!==7)throw Error('move')}
+state.a=before;draw()
+let mock=patch(c,0,0,c.width,c.height,c.width,c.height)
+mock.getContext('2d').clearRect(20,46,105,90)
+let sparse=locate(mock,true).hit.map(x=>x[2]).join(',')
+let actual='sparse='+sparse+' moves=8 auto='+state.siege+' slots='+state.slots+' negative='+detectSiege(blank)+' '+measure()
+for(let width of [934,750,500]){qgrid.style.width=width+'px';actual+=' '+width+'='+measure()}
+qgrid.style.width=''
+let prior=state.a
+state.a=starter.map(([id,n])=>row(id,n));draw()
+let roster=()=>Array.from($('green').children,x=>x.dataset.name).sort().join('|'),initial=roster()
+for(let i=0;i<8;i++){
+let src=$('green').querySelector('[draggable=true]'),dest=$('green').children[i],dt=new DataTransfer()
+for(let [el,type] of [[src,'dragstart'],[dest,'dragover'],[dest,'drop']])el.dispatchEvent(new DragEvent(type,{bubbles:true,cancelable:true,dataTransfer:dt}))
+if(!$('green').children[i].draggable||solve().pick.length!==7||new Set(solve().pick.map(x=>x.place)).size!==7)throw Error('drag '+i)
+}
+state.a=prior;draw()
+let tmp=state
+state={a:[22,23,25,26,24,28,31,34].map(id=>({id,n:1,p:100})),b:[],slots:7,min:700,siege:true,layout:[7,1,2,3,4,5,6,0]}
+let one=solve().pick
+state.layout=[0,1,2,3,4,5,6,7]
+let two=solve().pick
+if(one.filter(x=>has(x,'Ranged')).length!==4||two.filter(x=>has(x,'Ranged')).length!==3||sum(two)<700)throw Error('reselect')
+state=tmp
+let check='reselect=4/3 drag=8 '+actual+' distinct='+new Set([...qgrid.querySelectorAll('select')].map(t=>t.value)).size+' tabs='+$('tabsShot').querySelectorAll('button').length+' cells='+$('queue').children.length+' blanks='+$('queue').querySelectorAll('.blank').length
+document.title='RESULT '+check+' '+document.querySelectorAll('.tile').length+' '+$('red').querySelectorAll('[data-name]').length+' '+$('green').querySelectorAll('[data-name]').length+' '+$('red').firstChild.dataset.name+' '+JSON.stringify(data)+' '+total+' applied='+state.b.length+' sum='+sum(state.b)+' reserve='+pending.length+' cards='+pending.filter(r=>[39,17].includes(+r.n)).map(r=>r.id)+' migrated='+state.a.map(x=>name(x)+' '+strength(x))
+}}
+function foePower(){
+let total=foes.reduce((s,x)=>s+(x.id!=null&&x.id!==''?units[x.id][1]*(+x.n||0):0),0)
+$('epower').textContent='From cards • '+total+' power'}
+
+for(let event of ['pointerover','focusin','focusout','pointerleave']){
+$('field').addEventListener(event,e=>{$('hoverName').textContent=event==='focusout'||event==='pointerleave'?'':e.target.closest('[data-name]')?.dataset.name||''})}if(location.hash==='#boardPreview'){state.a=starter.map(([id,n])=>row(id,n));state.siege=true;state.b=[28,36,34,28,34,5,5,5].map((id,i)=>row(id,[15,18,28,8,24,18,8,15][i]));draw();$('red').firstChild.focus()}
+</script></html>
+
+
+
+
+
+
+
+
+

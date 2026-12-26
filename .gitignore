@@ -1,0 +1,9 @@
+bin/
+*.png
+*.log
+*.lnk
+*.bak
+*.exe
+*.dll
+key*.txt
+result.txt
